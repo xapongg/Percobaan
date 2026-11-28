@@ -210,3 +210,72 @@ MainTab:Button({
         })
     end
 })
+
+
+--------------------------------------------------
+--// TAB AUTO
+--------------------------------------------------
+local AutoTab = Window:Tab({
+    Title = "Auto",
+    Icon = Icons.repeat_2 or Icons.play
+})
+
+local RemoteCodeText = ""
+local AutoRemoteRunning = false
+
+AutoTab:Input({
+    Title = "Remote Code (SimpleSpy)",
+    Desc = "Paste kode remote hasil copy dari SimpleSpy di sini",
+    Value = "",
+    Placeholder = "game:GetService(\"ReplicatedStorage\")...",
+    Callback = function(text)
+        RemoteCodeText = text
+    end
+})
+
+AutoTab:Toggle({
+    Title = "Auto Run Remote",
+    Desc = "Menjalankan kode remote di atas secara berulang dengan task.wait()",
+    Value = false,
+    Callback = function(state)
+        AutoRemoteRunning = state
+        if state then
+            if RemoteCodeText == nil or RemoteCodeText:match("^%s*$") then
+                AutoRemoteRunning = false
+                WindUI:Notify({
+                    Title = "Auto Remote",
+                    Content = "Input remote masih kosong!",
+                    Duration = 3
+                })
+                return
+            end
+
+            local compiledFunc, compileErr = loadstring(RemoteCodeText)
+            if not compiledFunc then
+                AutoRemoteRunning = false
+                WindUI:Notify({
+                    Title = "Syntax Error",
+                    Content = tostring(compileErr),
+                    Duration = 5
+                })
+                return
+            end
+
+            task.spawn(function()
+                while AutoRemoteRunning do
+                    local ok, runErr = pcall(compiledFunc)
+                    if not ok then
+                        AutoRemoteRunning = false
+                        WindUI:Notify({
+                            Title = "Runtime Error",
+                            Content = tostring(runErr),
+                            Duration = 5
+                        })
+                        break
+                    end
+                    task.wait()
+                end
+            end)
+        end
+    end
+})
