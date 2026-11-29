@@ -279,3 +279,114 @@ AutoTab:Toggle({
         end
     end
 })
+
+local HoldTapRunning = false
+
+local function getTapTarget()
+    local playerGui = LocalPlayer:FindFirstChild("PlayerGui")
+    local gameGui = playerGui and playerGui:FindFirstChild("Game")
+    local bottomFrame = gameGui and gameGui:FindFirstChild("Bottom")
+    local tapObj = bottomFrame and bottomFrame:FindFirstChild("Tap")
+    if not tapObj then
+        return nil
+    end
+    if tapObj:IsA("GuiButton") then
+        return tapObj
+    end
+    for _, desc in ipairs(tapObj:GetDescendants()) do
+        if desc:IsA("GuiButton") then
+            return desc
+        end
+    end
+    return tapObj
+end
+
+local function fireHoldStart(target)
+    pcall(function()
+        if target:IsA("GuiButton") then
+            for _, conn in ipairs(getconnections(target.MouseButton1Down)) do
+                conn:Fire()
+            end
+            for _, conn in ipairs(getconnections(target.InputBegan)) do
+                conn:Fire({
+                    UserInputType = Enum.UserInputType.MouseButton1,
+                    UserInputState = Enum.UserInputState.Begin
+                })
+            end
+        else
+            for _, conn in ipairs(getconnections(target.InputBegan)) do
+                conn:Fire({
+                    UserInputType = Enum.UserInputType.MouseButton1,
+                    UserInputState = Enum.UserInputState.Begin
+                })
+            end
+        end
+    end)
+    pcall(function()
+        local pos = target.AbsolutePosition + (target.AbsoluteSize / 2)
+        VIM:SendMouseButtonEvent(pos.X, pos.Y, 0, true, game, 1)
+    end)
+end
+
+local function fireHoldEnd(target)
+    if not target then return end
+    pcall(function()
+        if target:IsA("GuiButton") then
+            for _, conn in ipairs(getconnections(target.MouseButton1Up)) do
+                conn:Fire()
+            end
+            for _, conn in ipairs(getconnections(target.InputEnded)) do
+                conn:Fire({
+                    UserInputType = Enum.UserInputType.MouseButton1,
+                    UserInputState = Enum.UserInputState.End
+                })
+            end
+        else
+            for _, conn in ipairs(getconnections(target.InputEnded)) do
+                conn:Fire({
+                    UserInputType = Enum.UserInputType.MouseButton1,
+                    UserInputState = Enum.UserInputState.End
+                })
+            end
+        end
+    end)
+    pcall(function()
+        local pos = target.AbsolutePosition + (target.AbsoluteSize / 2)
+        VIM:SendMouseButtonEvent(pos.X, pos.Y, 0, false, game, 1)
+    end)
+end
+
+AutoTab:Toggle({
+    Title = "Hold Tap Frame",
+    Desc = "Menahan frame PlayerGui.Game.Bottom.Tap dalam loop task.wait()",
+    Value = false,
+    Callback = function(state)
+        HoldTapRunning = state
+        if state then
+            local target = getTapTarget()
+            if not target then
+                HoldTapRunning = false
+                WindUI:Notify({
+                    Title = "Hold Tap Frame",
+                    Content = "Frame Game.Bottom.Tap tidak ditemukan!",
+                    Duration = 3
+                })
+                return
+            end
+
+            task.spawn(function()
+                while HoldTapRunning do
+                    local currentTarget = getTapTarget()
+                    if currentTarget then
+                        fireHoldStart(currentTarget)
+                    end
+                    task.wait()
+                end
+                fireHoldEnd(target)
+            end)
+        else
+            local target = getTapTarget()
+            fireHoldEnd(target)
+        end
+    end
+})
