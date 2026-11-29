@@ -330,6 +330,125 @@ AutoTab:Button({
     end
 })
 
+
+
+
+
+
+
+
+local RemoteQuickGui = Instance.new("ScreenGui")
+RemoteQuickGui.Name = "XapVerseHub_QuickRunRemote"
+RemoteQuickGui.ResetOnSpawn = false
+RemoteQuickGui.Enabled = false
+RemoteQuickGui.Parent = LocalPlayer:WaitForChild("PlayerGui")
+
+local QuickRunButton = Instance.new("TextButton")
+QuickRunButton.Parent = RemoteQuickGui
+QuickRunButton.Size = UDim2.fromOffset(120, 40)
+QuickRunButton.Position = UDim2.new(0.5, -60, 0.15, 0)
+QuickRunButton.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+QuickRunButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+QuickRunButton.Text = "Run Remote"
+QuickRunButton.Font = Enum.Font.GothamBold
+QuickRunButton.TextSize = 14
+QuickRunButton.ZIndex = 999
+
+local QuickRunCorner = Instance.new("UICorner")
+QuickRunCorner.CornerRadius = UDim.new(0, 8)
+QuickRunCorner.Parent = QuickRunButton
+
+local QuickRunStroke = Instance.new("UIStroke")
+QuickRunStroke.Thickness = 1
+QuickRunStroke.Color = Color3.fromRGB(70, 70, 70)
+QuickRunStroke.Parent = QuickRunButton
+
+local qDragging = false
+local qDragInput = nil
+local qDragStart = nil
+local qStartPos = nil
+
+local function updateQuickPos(input)
+    local delta = input.Position - qDragStart
+    QuickRunButton.Position = UDim2.new(
+        qStartPos.X.Scale,
+        qStartPos.X.Offset + delta.X,
+        qStartPos.Y.Scale,
+        qStartPos.Y.Offset + delta.Y
+    )
+end
+
+QuickRunButton.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+        qDragging = true
+        qDragStart = input.Position
+        qStartPos = QuickRunButton.Position
+        qDragInput = input
+
+        input.Changed:Connect(function()
+            if input.UserInputState == Enum.UserInputState.End then
+                qDragging = false
+            end
+        end)
+    end
+end)
+
+QuickRunButton.InputChanged:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
+        qDragInput = input
+    end
+end)
+
+UIS.InputChanged:Connect(function(input)
+    if input == qDragInput and qDragging then
+        updateQuickPos(input)
+    end
+end)
+
+QuickRunButton.MouseButton1Click:Connect(function()
+    local compiledFunc = compileRemoteCode()
+    if not compiledFunc then return end
+
+    local ok, runErr = pcall(compiledFunc)
+    WindUI:Notify({
+        Title = ok and "Run Remote" or "Runtime Error",
+        Content = ok and "Remote berhasil dieksekusi." or tostring(runErr),
+        Duration = 3
+    })
+end)
+
+AutoTab:Toggle({
+    Title = "Floating Run Remote Button",
+    Desc = "Munculkan atau hilangkan tombol Run Remote di layar Roblox",
+    Value = false,
+    Callback = function(state)
+        RemoteQuickGui.Enabled = state
+        QuickRunButton.Visible = state
+    end
+})
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 AutoTab:Section({
     Title = "RCU",
     Icon = Icons.wrench
