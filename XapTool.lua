@@ -220,16 +220,61 @@ local AutoTab = Window:Tab({
     Icon = Icons.repeat_2 or Icons.play
 })
 
+AutoTab:Section({
+    Title = "Remote",
+    Icon = Icons.wrench
+})
+
 local RemoteCodeText = ""
 local AutoRemoteRunning = false
+local RemoteInputElement
 
-AutoTab:Input({
+local function compileRemoteCode()
+    if RemoteCodeText == nil or RemoteCodeText:match("^%s*$") then
+        WindUI:Notify({
+            Title = "Remote Code",
+            Content = "Input remote masih kosong!",
+            Duration = 3
+        })
+        return nil
+    end
+
+    local compiledFunc, compileErr = loadstring(RemoteCodeText)
+    if not compiledFunc then
+        WindUI:Notify({
+            Title = "Syntax Error",
+            Content = tostring(compileErr),
+            Duration = 5
+        })
+        return nil
+    end
+
+    return compiledFunc
+end
+
+RemoteInputElement = AutoTab:Input({
     Title = "Remote Code (SimpleSpy)",
     Desc = "Paste kode remote hasil copy dari SimpleSpy di sini",
     Value = "",
     Placeholder = "game:GetService(\"ReplicatedStorage\")...",
     Callback = function(text)
         RemoteCodeText = text
+    end
+})
+
+AutoTab:Button({
+    Title = "Run Remote Once",
+    Desc = "Menjalankan kode remote satu kali",
+    Callback = function()
+        local compiledFunc = compileRemoteCode()
+        if not compiledFunc then return end
+
+        local ok, runErr = pcall(compiledFunc)
+        WindUI:Notify({
+            Title = ok and "Run Remote Once" or "Runtime Error",
+            Content = ok and "Remote berhasil dieksekusi sekali." or tostring(runErr),
+            Duration = 4
+        })
     end
 })
 
@@ -240,24 +285,9 @@ AutoTab:Toggle({
     Callback = function(state)
         AutoRemoteRunning = state
         if state then
-            if RemoteCodeText == nil or RemoteCodeText:match("^%s*$") then
-                AutoRemoteRunning = false
-                WindUI:Notify({
-                    Title = "Auto Remote",
-                    Content = "Input remote masih kosong!",
-                    Duration = 3
-                })
-                return
-            end
-
-            local compiledFunc, compileErr = loadstring(RemoteCodeText)
+            local compiledFunc = compileRemoteCode()
             if not compiledFunc then
                 AutoRemoteRunning = false
-                WindUI:Notify({
-                    Title = "Syntax Error",
-                    Content = tostring(compileErr),
-                    Duration = 5
-                })
                 return
             end
 
@@ -279,6 +309,32 @@ AutoTab:Toggle({
         end
     end
 })
+
+AutoTab:Button({
+    Title = "Clear Input",
+    Desc = "Mengosongkan isi input kode remote",
+    Callback = function()
+        RemoteCodeText = ""
+        pcall(function()
+            if RemoteInputElement and RemoteInputElement.Set then
+                RemoteInputElement:Set("")
+            elseif RemoteInputElement and RemoteInputElement.SetValue then
+                RemoteInputElement:SetValue("")
+            end
+        end)
+        WindUI:Notify({
+            Title = "Clear Input",
+            Content = "Input kode remote dikosongkan.",
+            Duration = 2
+        })
+    end
+})
+
+AutoTab:Section({
+    Title = "RCU",
+    Icon = Icons.wrench
+})
+
 
 local HoldTapRunning = false
 
