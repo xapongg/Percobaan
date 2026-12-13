@@ -1,7 +1,10 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local clickMoney = ReplicatedStorage:WaitForChild("Events"):WaitForChild("ClickMoney")
+local clickCrystal = ReplicatedStorage:WaitForChild("Events"):WaitForChild("CrystalGrinder"):WaitForChild("Click")
+
 
 local remotes = {
+    clickCrystal,
     clickMoney,
     clickMoney:WaitForChild("MarsClicker"),
     clickMoney:WaitForChild("ClickMarsRune"),
