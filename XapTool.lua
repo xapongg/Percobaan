@@ -436,6 +436,228 @@ AutoTab:Toggle({
 
 
 
+--------------------------------------------------
+--// TAB AUTO 2
+--------------------------------------------------
+local AutoTab2 = Window:Tab({
+    Title = "Auto 2",
+    Icon = Icons.repeat_2 or Icons.play
+})
+
+local RemoteCodeText2 = ""
+local AutoRemoteRunning2 = false
+local RemoteDelay2 = 0.1
+local RemoteInputElement2
+
+local function compileRemoteCode2()
+    if RemoteCodeText2 == nil or RemoteCodeText2:match("^%s*$") then
+        WindUI:Notify({
+            Title = "Remote Code 2",
+            Content = "Input remote 2 masih kosong!",
+            Duration = 3
+        })
+        return nil
+    end
+
+    local compiledFunc, compileErr = loadstring(RemoteCodeText2)
+    if not compiledFunc then
+        WindUI:Notify({
+            Title = "Syntax Error (Auto 2)",
+            Content = tostring(compileErr),
+            Duration = 5
+        })
+        return nil
+    end
+
+    return compiledFunc
+end
+
+RemoteInputElement2 = AutoTab2:Input({
+    Title = "Remote Code 2 (SimpleSpy)",
+    Desc = "Paste kode remote kedua hasil copy dari SimpleSpy di sini",
+    Value = "",
+    Placeholder = "game:GetService(\"ReplicatedStorage\")...",
+    Callback = function(text)
+        RemoteCodeText2 = text
+    end
+})
+
+AutoTab2:Slider({
+    Title = "Loop Delay (Detik)",
+    Desc = "Atur jeda eksekusi loop (0 = task.wait() tercepat)",
+    Value = {
+        Min = 0,
+        Max = 5,
+        Default = 0.1,
+    },
+    Step = 0.05,
+    Callback = function(val)
+        RemoteDelay2 = tonumber(val) or 0
+    end
+})
+
+AutoTab2:Button({
+    Title = "Run Remote 2 Once",
+    Desc = "Menjalankan kode remote 2 satu kali",
+    Callback = function()
+        local compiledFunc = compileRemoteCode2()
+        if not compiledFunc then return end
+
+        local ok, runErr = pcall(compiledFunc)
+        WindUI:Notify({
+            Title = ok and "Run Remote 2 Once" or "Runtime Error",
+            Content = ok and "Remote 2 berhasil dieksekusi sekali." or tostring(runErr),
+            Duration = 4
+        })
+    end
+})
+
+AutoTab2:Toggle({
+    Title = "Auto Run Remote 2",
+    Desc = "Menjalankan kode remote 2 secara berulang sesuai delay slider",
+    Value = false,
+    Callback = function(state)
+        AutoRemoteRunning2 = state
+        if state then
+            local compiledFunc = compileRemoteCode2()
+            if not compiledFunc then
+                AutoRemoteRunning2 = false
+                return
+            end
+
+            task.spawn(function()
+                while AutoRemoteRunning2 do
+                    local ok, runErr = pcall(compiledFunc)
+                    if not ok then
+                        AutoRemoteRunning2 = false
+                        WindUI:Notify({
+                            Title = "Runtime Error (Auto 2)",
+                            Content = tostring(runErr),
+                            Duration = 5
+                        })
+                        break
+                    end
+                    if RemoteDelay2 > 0 then
+                        task.wait(RemoteDelay2)
+                    else
+                        task.wait()
+                    end
+                end
+            end)
+        end
+    end
+})
+
+AutoTab2:Button({
+    Title = "Clear Input 2",
+    Desc = "Mengosongkan isi input kode remote 2",
+    Callback = function()
+        RemoteCodeText2 = ""
+        pcall(function()
+            if RemoteInputElement2 and RemoteInputElement2.Set then
+                RemoteInputElement2:Set("")
+            elseif RemoteInputElement2 and RemoteInputElement2.SetValue then
+                RemoteInputElement2:SetValue("")
+            end
+        end)
+        WindUI:Notify({
+            Title = "Clear Input 2",
+            Content = "Input kode remote 2 dikosongkan.",
+            Duration = 2
+        })
+    end
+})
+
+--// Floating Button untuk Remote 2
+local RemoteQuickGui2 = Instance.new("ScreenGui")
+RemoteQuickGui2.Name = "XapVerseHub_QuickRunRemote2"
+RemoteQuickGui2.ResetOnSpawn = false
+RemoteQuickGui2.Enabled = false
+RemoteQuickGui2.Parent = LocalPlayer:WaitForChild("PlayerGui")
+
+local QuickRunButton2 = Instance.new("TextButton")
+QuickRunButton2.Parent = RemoteQuickGui2
+QuickRunButton2.Size = UDim2.fromOffset(130, 40)
+QuickRunButton2.Position = UDim2.new(0.5, -65, 0.23, 0)
+QuickRunButton2.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+QuickRunButton2.TextColor3 = Color3.fromRGB(255, 255, 255)
+QuickRunButton2.Text = "Run Remote 2"
+QuickRunButton2.Font = Enum.Font.GothamBold
+QuickRunButton2.TextSize = 14
+QuickRunButton2.ZIndex = 999
+
+local QuickRunCorner2 = Instance.new("UICorner")
+QuickRunCorner2.CornerRadius = UDim.new(0, 8)
+QuickRunCorner2.Parent = QuickRunButton2
+
+local QuickRunStroke2 = Instance.new("UIStroke")
+QuickRunStroke2.Thickness = 1
+QuickRunStroke2.Color = Color3.fromRGB(70, 70, 70)
+QuickRunStroke2.Parent = QuickRunButton2
+
+local q2Dragging = false
+local q2DragInput = nil
+local q2DragStart = nil
+local q2StartPos = nil
+
+local function updateQuickPos2(input)
+    local delta = input.Position - q2DragStart
+    QuickRunButton2.Position = UDim2.new(
+        q2StartPos.X.Scale,
+        q2StartPos.X.Offset + delta.X,
+        q2StartPos.Y.Scale,
+        q2StartPos.Y.Offset + delta.Y
+    )
+end
+
+QuickRunButton2.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+        q2Dragging = true
+        q2DragStart = input.Position
+        q2StartPos = QuickRunButton2.Position
+        q2DragInput = input
+
+        input.Changed:Connect(function()
+            if input.UserInputState == Enum.UserInputState.End then
+                q2Dragging = false
+            end
+        end)
+    end
+end)
+
+QuickRunButton2.InputChanged:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
+        q2DragInput = input
+    end
+end)
+
+UIS.InputChanged:Connect(function(input)
+    if input == q2DragInput and q2Dragging then
+        updateQuickPos2(input)
+    end
+end)
+
+QuickRunButton2.MouseButton1Click:Connect(function()
+    local compiledFunc = compileRemoteCode2()
+    if not compiledFunc then return end
+
+    local ok, runErr = pcall(compiledFunc)
+    WindUI:Notify({
+        Title = ok and "Run Remote 2" or "Runtime Error",
+        Content = ok and "Remote 2 berhasil dieksekusi." or tostring(runErr),
+        Duration = 3
+    })
+end)
+
+AutoTab2:Toggle({
+    Title = "Floating Run Remote 2 Button",
+    Desc = "Munculkan atau hilangkan tombol Run Remote 2 di layar Roblox",
+    Value = false,
+    Callback = function(state)
+        RemoteQuickGui2.Enabled = state
+        QuickRunButton2.Visible = state
+    end
+})
 
 
 
